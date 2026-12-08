@@ -41,9 +41,7 @@
                 <span class="hidden md:inline text-slate-200">Ambil di Gedung Wikrama bebas antre</span>
             </div>
             <div class="flex items-center gap-4 text-[11px]">
-                <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-200 hover:text-white transition-colors">
-                    Bantuan CS
-                </a>
+                <span class="hidden lg:inline text-slate-300">Koperasi SMK Wikrama Bogor</span>
             </div>
         </div>
     </div>
@@ -153,6 +151,7 @@
         @yield('content')
     </main>
 
+    @unless(auth()->user()?->isAdmin() || request()->routeIs('admin.*'))
     <!-- FLOATING WHATSAPP HELP BUTTON -->
     <div class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40">
         <a href="https://wa.me/6281234567890?text=Halo%20Koperasi%20SMK%20Wikrama%2C%20saya%20ingin%20bertanya%20seputar%20pemesanan%20barang."
@@ -163,6 +162,7 @@
             <span class="sm:hidden">CS</span>
         </a>
     </div>
+    @endunless
 
     <!-- MOBILE BOTTOM NAVIGATION BAR -->
     <nav aria-label="Navigasi seluler" class="md:hidden fixed bottom-0 inset-x-0 bg-[#f8fafc]/95 dark:bg-[#171a21]/95 backdrop-blur-sm border-t border-slate-200 dark:border-slate-800 z-50 flex items-center justify-around py-2.5">

@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Inventaris & Manajemen Toko'])
 
 @section('content')
-<div x-data="{ activeTab: 'orders', showAddProduct: false, orderQuery: '' }" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+<div x-data="{ activeTab: 'orders', showAddProduct: false, showEditStock: false, orderQuery: '' }" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
     <!-- PAGE TITLE -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-zinc-800">
@@ -15,10 +15,15 @@
             <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Pengelolaan stok fisik, penambahan produk etalase, dan verifikasi antrean barang siswa.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" @click="showAddProduct = !showAddProduct"
+            <button type="button" @click="showAddProduct = !showAddProduct; showEditStock = false"
                 class="framer-btn btn btn-sm rounded-full text-xs font-semibold text-white bg-[#3b5978] hover:bg-[#2f4964] border-0 gap-1.5">
                 <i data-lucide="plus" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 <span x-text="showAddProduct ? 'Tutup Form Produk' : 'Tambah Produk Baru'"></span>
+            </button>
+            <button type="button" @click="showEditStock = !showEditStock; showAddProduct = false"
+                class="framer-btn btn btn-sm rounded-full text-xs font-semibold text-[#2b4159] dark:text-sky-200 bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-300 dark:border-zinc-700 gap-1.5">
+                <i data-lucide="package-plus" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                <span x-text="showEditStock ? 'Tutup Tambah Stok' : 'Tambah Stok'"></span>
             </button>
             <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#3b5978]/15 dark:bg-[#3b5978]/30 text-[#2b4159] dark:text-sky-200 border border-[#3b5978]/25 dark:border-sky-800 flex items-center gap-1.5">
                 Mode Pengurus Koperasi
@@ -87,6 +92,70 @@
                 <i data-lucide="bar-chart-3" aria-hidden="true" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
             </div>
             <div id="chart-stock-flow" class="min-h-[220px]"></div>
+        </div>
+    </div>
+
+    <!-- FORM: TAMBAH / EDIT STOK PRODUK (Collapsible with Alpine.js) -->
+    <div x-show="showEditStock" x-cloak x-transition
+         class="bg-[#f8fafc] dark:bg-[#171a21] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs space-y-4 p-6 sm:p-8">
+        <div class="border-b border-slate-200 dark:border-zinc-800 pb-3 flex items-center justify-between">
+            <div>
+                <h2 class="text-xl font-heading font-black text-slate-900 dark:text-zinc-100 tracking-tight">Tambah & Edit Stok Produk</h2>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Masukkan angka positif untuk menambah stok (misal <code class="font-mono">10</code>) atau negatif untuk mengurangi (misal <code class="font-mono">-2</code>).</p>
+            </div>
+            <button type="button" @click="showEditStock = false" aria-label="Tutup form tambah stok" class="btn btn-ghost btn-xs btn-square text-slate-400">
+                <i data-lucide="x" aria-hidden="true" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="table table-sm w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 text-xs font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <tr>
+                        <th>Produk</th>
+                        <th>Kategori</th>
+                        <th>Stok Saat Ini</th>
+                        <th class="text-right">Tambah / Ubah Stok</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-zinc-800 text-xs">
+                    @forelse($products as $prod)
+                        <tr class="hover:bg-slate-50/60 dark:hover:bg-zinc-900/50 transition">
+                            <td class="py-3 font-bold text-slate-900 dark:text-zinc-100">
+                                {{ $prod->name }}
+                                <div class="text-[11px] font-normal text-slate-500 dark:text-zinc-400 tabular-nums">{{ $prod->formatted_price }}</div>
+                            </td>
+                            <td class="py-3 text-slate-600 dark:text-zinc-300">
+                                {{ $prod->category->name ?? '-' }}
+                            </td>
+                            <td class="py-3 font-bold tabular-nums {{ $prod->stock > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ $prod->stock }} unit
+                            </td>
+                            <td class="py-3 text-right">
+                                <form method="POST" action="{{ route('admin.products.stock', $prod) }}" class="inline-flex items-center justify-end gap-2 flex-wrap">
+                                    @csrf
+                                    <input type="number" name="amount" required step="1" placeholder="+/- unit"
+                                        aria-label="Jumlah perubahan stok untuk {{ $prod->name }}"
+                                        class="w-24 py-1.5 px-2.5 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg text-slate-900 dark:text-white tabular-nums focus:border-[#3b5978] focus:outline-none">
+                                    <input type="text" name="notes" maxlength="255" placeholder="Catatan (opsional)"
+                                        aria-label="Catatan perubahan stok untuk {{ $prod->name }}"
+                                        class="w-40 py-1.5 px-2.5 text-xs bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg text-slate-900 dark:text-white focus:border-[#3b5978] focus:outline-none">
+                                    <button type="submit"
+                                        class="framer-btn btn btn-xs rounded-full bg-[#3b5978] hover:bg-[#2f4964] text-white border-0 font-semibold text-[11px] px-3">
+                                        Simpan
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-zinc-400">
+                                Belum ada produk terdaftar.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -186,7 +255,7 @@
     </div>
 
     <!-- TAB NAVIGATION FOR OPERATIONAL TABLES -->
-    <div role="group" aria-label="Bagian manajemen" class="flex items-center gap-2 overflow-x-auto pb-1">
+    <div id="operational-tabs" role="group" aria-label="Bagian manajemen" class="flex items-center gap-2 overflow-x-auto pb-1">
         <button type="button" @click="activeTab = 'orders'" :aria-pressed="(activeTab === 'orders').toString()"
             :class="activeTab === 'orders' ? 'bg-[#3b5978] text-white border-[#3b5978]' : 'bg-[#f8fafc] dark:bg-[#171a21] text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-slate-800'"
             class="btn btn-sm rounded-lg border text-xs font-semibold gap-1.5">
@@ -281,9 +350,15 @@
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                                         Siap Diambil
                                     </span>
-                                @elseif($ord->status === 'confirmed')
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-slate-900 dark:text-zinc-100">
-                                        Sedang Disiapkan
+                                @elseif($ord->status === 'paid')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Paid
+                                    </span>
+                                @elseif($ord->status === 'pending')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        Pending
                                     </span>
                                 @elseif($ord->status === 'completed')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-800">
@@ -292,12 +367,23 @@
                                     </span>
                                 @else
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300">
-                                        {{ $ord->status }}
+                                        {{ ucfirst($ord->status) }}
                                     </span>
                                 @endif
                             </td>
                             <td class="py-3.5 text-right space-x-1.5 whitespace-nowrap">
-                                @if($ord->status !== 'ready_for_pickup' && $ord->status !== 'completed')
+                                @if($ord->status === 'pending')
+                                    <button type="button" disabled
+                                        title="Pesanan masih pending (belum dibayar)"
+                                        class="btn btn-xs rounded-full bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-0 font-semibold text-[11px] cursor-not-allowed opacity-70">
+                                        Siap Pickup
+                                    </button>
+                                    <button type="button" disabled
+                                        title="Pesanan harus berstatus Paid terlebih dahulu"
+                                        class="btn btn-xs rounded-full bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border-0 font-semibold text-[11px] cursor-not-allowed opacity-70">
+                                        Tandai Selesai
+                                    </button>
+                                @elseif($ord->status === 'paid')
                                     <form method="POST" action="{{ route('admin.orders.status', $ord) }}" class="inline">
                                         @csrf
                                         @method('PATCH')
@@ -306,9 +392,6 @@
                                             Siap Pickup
                                         </button>
                                     </form>
-                                @endif
-
-                                @if($ord->status !== 'completed')
                                     <form method="POST" action="{{ route('admin.orders.status', $ord) }}" class="inline">
                                         @csrf
                                         @method('PATCH')
@@ -319,6 +402,19 @@
                                             Tandai Selesai
                                         </button>
                                     </form>
+                                @elseif($ord->status === 'ready_for_pickup')
+                                    <form method="POST" action="{{ route('admin.orders.status', $ord) }}" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="completed">
+                                        <button type="button"
+                                            onclick="window.confirmAction(this.closest('form'), 'Tandai Pesanan Selesai?', 'Pastikan barang pesanan #{{ $ord->order_number }} sudah diterima oleh siswa.', 'Ya, Selesai')"
+                                            class="framer-btn btn btn-xs rounded-full bg-[#3b5978] hover:bg-[#2f4964] text-white border-0 font-semibold text-[11px]">
+                                            Tandai Selesai
+                                        </button>
+                                    </form>
+                                @elseif($ord->status === 'completed')
+                                    <span class="text-[11px] font-semibold text-slate-400 dark:text-zinc-500">Selesai</span>
                                 @endif
                             </td>
                         </tr>
@@ -370,6 +466,8 @@
                                     <span class="text-rose-600 dark:text-rose-400 font-bold">Penjualan Siswa</span>
                                 @elseif($log->type === 'initial')
                                     <span class="text-emerald-700 dark:text-emerald-400 font-bold">Stok Awal</span>
+                                @elseif($log->type === 'adjustment')
+                                    <span class="text-amber-700 dark:text-amber-400 font-bold">Penyesuaian Stok</span>
                                 @else
                                     <span class="text-emerald-700 dark:text-emerald-400 font-bold">Barang Masuk</span>
                                 @endif
@@ -511,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
         new window.ApexCharts(statusEl, {
             chart: { type: 'donut', height: 220, background: 'transparent', fontFamily: 'Plus Jakarta Sans, sans-serif' },
             series: [{{ $statusCounts['pending'] }}, {{ $statusCounts['confirmed'] }}, {{ $statusCounts['ready'] }}, {{ $statusCounts['completed'] }}],
-            labels: ['Menunggu Bayar', 'Diproses', 'Siap Diambil', 'Selesai'],
+            labels: ['Pending', 'Paid', 'Siap Diambil', 'Selesai'],
             colors: ['#d97706', '#64748b', '#4a6b8a', '#2b4159'],
             legend: { position: 'bottom', labels: { colors: textColor }, fontSize: '11px' },
             dataLabels: { enabled: false },

@@ -62,12 +62,6 @@
                     Masuk Sekarang
                 </button>
             </form>
-
-            <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
-                <a href="{{ route('admin.login') }}" class="block text-center text-sm font-semibold text-[#2b4159] hover:text-[#3b5978] dark:text-sky-300 dark:hover:text-sky-200">
-                    Masuk sebagai pengurus koperasi
-                </a>
-            </div>
         </div>
 
     </div>

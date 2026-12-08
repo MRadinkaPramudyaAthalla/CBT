@@ -28,7 +28,7 @@ class AdminDashboardController extends Controller
     {
         $totalProducts = Product::count();
         $totalStock = (int) Product::sum('stock');
-        $activeOrdersCount = Order::whereIn('status', ['pending', 'confirmed'])->count();
+        $activeOrdersCount = Order::whereIn('status', ['pending', 'paid', 'confirmed'])->count();
         $pickupProgressCount = Order::where('status', 'ready_for_pickup')->count();
 
         $categories = Category::all();
@@ -43,17 +43,17 @@ class AdminDashboardController extends Controller
         // Security logs (WAF Audit Trail)
         $securityLogs = SecurityAuditLog::with('user')->latest('id')->take(10)->get();
 
-        return view('admin.inventory', [
-            'totalProducts' => $totalProducts,
-            'totalStock' => $totalStock,
-            'activeOrdersCount' => $activeOrdersCount,
-            'pickupProgressCount' => $pickupProgressCount,
-            'categories' => $categories,
-            'products' => $products,
-            'orders' => $orders,
-            'stockLogs' => $stockLogs,
-            'securityLogs' => $securityLogs,
-        ]);
+        return view('admin.inventory', compact(
+            'totalProducts',
+            'totalStock',
+            'activeOrdersCount',
+            'pickupProgressCount',
+            'categories',
+            'products',
+            'orders',
+            'stockLogs',
+            'securityLogs'
+        ));
     }
 
     /**
@@ -124,10 +124,20 @@ class AdminDashboardController extends Controller
     public function updateOrderStatus(Request $request, Order $order): RedirectResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:confirmed,ready_for_pickup,completed,cancelled'],
+            'status' => ['required', 'in:paid,ready_for_pickup,completed,cancelled'],
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        $targetStatus = $validated['status'];
+
+        if ($targetStatus === 'ready_for_pickup' && $order->status !== 'paid') {
+            return back()->with('error', 'Pesanan harus berstatus Paid sebelum dapat disiapkan untuk pickup.');
+        }
+
+        if ($targetStatus === 'completed' && ! in_array($order->status, ['paid', 'ready_for_pickup'], true)) {
+            return back()->with('error', 'Pesanan harus dibayar (Paid) terlebih dahulu sebelum ditandai selesai.');
+        }
+
+        $order->update(['status' => $targetStatus]);
 
         return back()->with('success', "Status pesanan #{$order->order_number} berhasil diperbarui.");
     }

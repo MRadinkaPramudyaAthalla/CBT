@@ -33,9 +33,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Authenticated Customer routes with Single-Active-Session & Anti-Hijacking guard
+// Authenticated Customer routes 
 Route::middleware(['auth', 'single.session'])->group(function (): void {
-    // Shopping Cart with anti-flood limiter (Matching Figma "Keranjang")
+    // Shopping Cart 
     Route::prefix('keranjang')->name('cart.')->middleware('throttle:cart')->group(function (): void {
         Route::get('/', [CartController::class, 'index'])->name('index');
         Route::post('/{product}', [CartController::class, 'add'])->name('add');
@@ -43,7 +43,7 @@ Route::middleware(['auth', 'single.session'])->group(function (): void {
         Route::delete('/{item}', [CartController::class, 'remove'])->name('remove');
     });
 
-    // Checkout & Payment (Alur Simpel & Rapi seperti mini-gramedia)
+    // Checkout & Payment
     Route::prefix('pembayaran')->name('checkout.')->group(function (): void {
         Route::get('/', [CheckoutController::class, 'show'])->name('show');
         Route::post('/', [CheckoutController::class, 'process'])->name('process');
@@ -52,17 +52,17 @@ Route::middleware(['auth', 'single.session'])->group(function (): void {
         Route::patch('/{order}/ubah-metode', [CheckoutController::class, 'changePaymentMethod'])->name('change_method');
     });
 
-    // User Profile & Address (Matching Figma "Radinka")
+    // User Profile & Address 
     Route::prefix('profil')->name('profile.')->group(function (): void {
         Route::get('/', [ProfileController::class, 'show'])->name('show');
         Route::post('/', [ProfileController::class, 'update'])->name('update');
     });
 });
 
-// Midtrans Webhook Callback (Public webhook from payment gateway)
+// Midtrans Webhook Callback 
 Route::post('/midtrans/callback', [MidtransWebhookController::class, 'handle'])->name('midtrans.callback');
 
-// Admin Inventaris & Order Management (Matching Figma "Inventaris")
+// Admin Inventaris & Order Management 
 Route::middleware(['auth', 'single.session', 'role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/inventaris', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::post('/produk', [AdminDashboardController::class, 'storeProduct'])->name('products.store');
